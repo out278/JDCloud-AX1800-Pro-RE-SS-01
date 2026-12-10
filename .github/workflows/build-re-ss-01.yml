@@ -67,7 +67,6 @@ jobs:
         working-directory: openwrt
         run: |
           ./scripts/feeds update -a
-          ./scripts/feeds install -p mosdns -a
           ./scripts/feeds install -a
 
       - name: Install RE-SS-01 defaults
@@ -84,9 +83,7 @@ jobs:
         working-directory: openwrt
         run: |
           for package in \
-            luci-app-passwall2 luci-app-mosdns luci-app-adguardhome \
-            luci-app-nlbwmon luci-app-dockerman tailscale luci-app-sqm \
-            sqm-scripts-nss luci-theme-argon luci-theme-bootstrap; do
+            luci-app-p910nd luci-app-samba4 luci-app-lucky; do
             grep -qx "CONFIG_PACKAGE_${package}=y" .config || {
               echo "Missing requested package: ${package}" >&2
               exit 1
@@ -132,5 +129,5 @@ jobs:
           gh release create "$release_tag" output/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "JDCloud RE-SS-01 build ${GITHUB_RUN_NUMBER}" \
-            --notes "Source: LiBwrt/LibWrt ${SOURCE_BRANCH} (${SOURCE_COMMIT}). Includes PassWall2 (Xray), MosDNS, AdGuard Home, nlbwmon, Docker manager, Tailscale, NSS SQM and Argon. RE-SS-01 factory rootfs padded to 64 KiB for eMMC flashing." \
+            --notes "Source: LiBwrt/LibWrt ${SOURCE_BRANCH} (${SOURCE_COMMIT}). Minimal build: USB printer(kmod-usb-printer+lp+p910nd), Samba4, Lucky. RE-SS-01 factory rootfs padded to 64 KiB for eMMC flashing." \
             --latest=false
