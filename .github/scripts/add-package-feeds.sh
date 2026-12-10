@@ -13,6 +13,5 @@ add_feed() {
   printf 'src-git %s %s;%s\n' "$name" "$url" "$branch" >> "$feeds_file"
 }
 
-add_feed passwall_packages https://github.com/xiaorouji/openwrt-passwall-packages.git main
-add_feed passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git main
-add_feed mosdns https://github.com/sbwml/luci-app-mosdns.git v5
+# Lucky (DDNS/port forward/reverse proxy/WOL etc.)
+add_feed lucky https://github.com/gdy666/luci-app-lucky.git main
