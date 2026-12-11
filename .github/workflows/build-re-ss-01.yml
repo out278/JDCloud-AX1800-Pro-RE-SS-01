@@ -70,7 +70,9 @@ jobs:
           ./scripts/feeds install -a
 
       - name: Install RE-SS-01 defaults
-        run: cp -a files/. openwrt/files/
+        run: |
+          cp -a files/. openwrt/files/
+          find openwrt/files/etc/uci-defaults -type f -exec chmod +x {} +
 
       - name: Load RE-SS-01 configuration
         working-directory: openwrt
@@ -83,7 +85,7 @@ jobs:
         working-directory: openwrt
         run: |
           for package in \
-            luci-app-p910nd luci-app-samba4 luci-app-lucky; do
+            luci-app-p910nd luci-app-samba4 luci-app-lucky ntfs-3g kmod-usb-printer; do
             grep -qx "CONFIG_PACKAGE_${package}=y" .config || {
               echo "Missing requested package: ${package}" >&2
               exit 1
@@ -129,5 +131,5 @@ jobs:
           gh release create "$release_tag" output/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "JDCloud RE-SS-01 build ${GITHUB_RUN_NUMBER}" \
-            --notes "Source: LiBwrt/LibWrt ${SOURCE_BRANCH} (${SOURCE_COMMIT}). Minimal build: USB printer(kmod-usb-printer+lp+p910nd), Samba4, Lucky. RE-SS-01 factory rootfs padded to 64 KiB for eMMC flashing." \
+            --notes "Source: LiBwrt/LibWrt ${SOURCE_BRANCH} (${SOURCE_COMMIT}). Minimal build: USB printer(kmod-usb-printer+lp+p910nd), Samba4, ntfs-3g, Lucky, bundled woldash. Firewall disabled by default; LAN ports bridged as DHCP client (WAN port as LAN). WiFi kept at firmware defaults. RE-SS-01 factory rootfs padded to 64 KiB for eMMC flashing." \
             --latest=false
