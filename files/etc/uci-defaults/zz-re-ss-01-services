@@ -1,25 +1,62 @@
 #!/bin/sh
+# Custom defaults for RE-SS-01 (office LAN device)
+# - keep all ports in br-lan as DHCP client (same as current deployed mode)
+# - disable firewall (LAN-only device)
+# - keep WiFi at firmware defaults (do not touch wireless)
+# - install bundled woldash package/config if present
 
-# Keep optional, resource-intensive services dormant until the user configures them.
-for service in passwall2 mosdns adguardhome dockerd tailscale sqm; do
-	[ -x "/etc/init.d/$service" ] && /etc/init.d/$service disable
-done
+# --- network: all ports in br-lan, DHCP client ---
+uci -q delete network.@device[0].ports
+uci -q add_list network.@device[0].ports='lan1'
+uci -q add_list network.@device[0].ports='lan2'
+uci -q add_list network.@device[0].ports='lan3'
+uci -q add_list network.@device[0].ports='wan'
+uci -q set network.@device[0].name='br-lan'
+uci -q set network.@device[0].type='bridge'
+uci -q set network.lan.device='br-lan'
+uci -q set network.lan.proto='dhcp'
+uci -q set network.lan.sendclientid='auto'
+uci -q delete network.lan.ipaddr
+uci -q delete network.lan.netmask
+uci -q delete network.lan.ip6assign
+uci -q set network.lan.multipath='off'
+uci -q set network.IPV6=interface
+uci -q set network.IPV6.proto='dhcpv6'
+uci -q set network.IPV6.device='br-lan'
+uci -q set network.IPV6.reqaddress='try'
+uci -q set network.IPV6.reqprefix='auto'
+uci -q set network.IPV6.norelease='1'
+uci -q set network.IPV6.sendclientid='auto'
+uci -q set network.IPV6.multipath='off'
+uci -q commit network
 
-uci -q set passwall2.@global[0].enabled='0'
-uci -q set mosdns.config.enabled='0'
-uci -q set adguardhome.config.enabled='0'
+# --- firewall: disabled (LAN-only device) ---
+[ -x /etc/init.d/firewall ] && /etc/init.d/firewall disable >/dev/null 2>&1
+[ -x /etc/init.d/firewall ] && /etc/init.d/firewall stop >/dev/null 2>&1
+uci -q set firewall.@defaults[0].syn_flood='0'
+uci -q set firewall.@defaults[0].input='ACCEPT'
+uci -q set firewall.@defaults[0].output='ACCEPT'
+uci -q set firewall.@defaults[0].forward='ACCEPT'
+uci -q commit firewall 2>/dev/null
 
-# Retain three monthly traffic databases instead of the upstream default of ten.
-uci -q set nlbwmon.@nlbwmon[0].database_generations='3'
+# --- dropbear: listen on all interfaces ---
+uci -q delete dropbear.@dropbear[0].DirectInterface
+uci -q delete dropbear.@dropbear[0].Interface
+uci -q set dropbear.@dropbear[0].PasswordAuth='on'
+uci -q set dropbear.@dropbear[0].RootPasswordAuth='on'
+uci -q set dropbear.@dropbear[0].Port='22'
+uci -q commit dropbear
 
-# Argon is primary; luci-theme-bootstrap remains installed as the recovery theme.
-uci -q set luci.themes.Argon='/luci-static/argon'
-uci -q set luci.main.mediaurlbase='/luci-static/argon'
+# --- woldash: install bundled package if present ---
+if [ -f /usr/share/woldash/luci-app-woldash-1.2-r17.apk ] && ! apk info -e luci-app-woldash >/dev/null 2>&1; then
+  apk add --allow-untrusted /usr/share/woldash/luci-app-woldash-1.2-r17.apk >/tmp/woldash-install.log 2>&1 || true
+fi
 
-uci -q commit passwall2
-uci -q commit mosdns
-uci -q commit adguardhome
-uci -q commit nlbwmon
-uci -q commit luci
+# restore woldash config if bundled and no config exists
+if [ -f /usr/share/woldash/woldash.config ] && [ ! -s /etc/config/woldash ]; then
+  mkdir -p /etc/config
+  cp /usr/share/woldash/woldash.config /etc/config/woldash
+  chmod 644 /etc/config/woldash
+fi
 
 exit 0
