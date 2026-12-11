@@ -1,0 +1,60 @@
+#!/bin/sh
+# Custom defaults for RE-SS-01 (office LAN device)
+# - keep all ports in br-lan as DHCP client (same as current deployed mode)
+# - disable firewall (LAN-only device)
+# - keep WiFi at firmware defaults (do not touch wireless)
+# - install bundled woldash package/config if present
+
+# --- network: all ports in br-lan, DHCP client ---
+uci -q batch <<'EOF'
+set network.@device[0].name='br-lan'
+set network.@device[0].type='bridge'
+set network.@device[0].ports='lan1 lan2 lan3 wan'
+set network.lan.device='br-lan'
+set network.lan.proto='dhcp'
+set network.lan.sendclientid='auto'
+delete network.lan.ipaddr
+delete network.lan.netmask
+delete network.lan.ip6assign
+set network.IPV6=interface
+set network.IPV6.proto='dhcpv6'
+set network.IPV6.device='br-lan'
+set network.IPV6.reqaddress='try'
+set network.IPV6.reqprefix='auto'
+set network.IPV6.norelease='1'
+set network.IPV6.sendclientid='auto'
+commit network
+EOF
+
+# --- firewall: disabled (LAN-only device) ---
+[ -x /etc/init.d/firewall ] && /etc/init.d/firewall disable >/dev/null 2>&1
+[ -x /etc/init.d/firewall ] && /etc/init.d/firewall stop >/dev/null 2>&1
+uci -q set firewall.@defaults[0].syn_flood='0'
+uci -q set firewall.@defaults[0].input='ACCEPT'
+uci -q set firewall.@defaults[0].output='ACCEPT'
+uci -q set firewall.@defaults[0].forward='ACCEPT'
+uci -q commit firewall 2>/dev/null
+
+# --- dropbear: listen on all interfaces ---
+uci -q delete dropbear.@dropbear[0].DirectInterface
+uci -q delete dropbear.@dropbear[0].Interface
+uci -q set dropbear.@dropbear[0].PasswordAuth='on'
+uci -q set dropbear.@dropbear[0].RootPasswordAuth='on'
+uci -q set dropbear.@dropbear[0].Port='22'
+uci -q commit dropbear
+
+# --- woldash: install bundled package if present ---
+if [ -f /usr/share/woldash/luci-app-woldash-1.2-r17.apk ] && ! apk info -e luci-app-woldash >/dev/null 2>&1; then
+  apk add --allow-untrusted /usr/share/woldash/luci-app-woldash-1.2-r17.apk >/tmp/woldash-install.log 2>&1 || true
+fi
+if [ -f /usr/share/woldash/luci-app-woldash_1.2-r17_aarch64_cortex-a53.ipk ] && ! opkg status luci-app-woldash >/dev/null 2>&1; then
+  opkg install /usr/share/woldash/luci-app-woldash_1.2-r17_aarch64_cortex-a53.ipk >/tmp/woldash-install.log 2>&1 || true
+fi
+
+# restore woldash config if bundled and no config exists
+if [ -f /usr/share/woldash/woldash.config ] && [ ! -s /etc/config/woldash ]; then
+  cp /usr/share/woldash/woldash.config /etc/config/woldash
+  chmod 644 /etc/config/woldash
+fi
+
+exit 0
