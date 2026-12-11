@@ -1,53 +1,34 @@
-# JDCloud RE-SS-01 OpenWrt 云编译
+# JDCloud RE-SS-01 OpenWrt (minimal)
 
-这个仓库只负责通过 GitHub Actions 编译京东云无线宝 AX1800 Pro（机身型号 `RE-SS-01`）固件。
+Forked from [xiaofu2415/JDCloud-AX1800-Pro-RE-SS-01](https://github.com/xiaofu2415/JDCloud-AX1800-Pro-RE-SS-01), customized for **JDCloud RE-SS-01 (AX1800 Pro / qualcommax ipq60xx)** as a minimal office LAN device.
 
-## 编译来源
+## Source
+- Source: [LiBwrt/LibWrt](https://github.com/LiBwrt/LibWrt) branch `25.12-nss` (Linux 6.12)
+- Target: `qualcommax/ipq60xx` / device `jdcloud_re-ss-01`
 
-- 源码：[LiBwrt/LibWrt](https://github.com/LiBwrt/LibWrt)
-- 分支：`25.12-nss`
-- 平台：`qualcommax/ipq60xx`
-- 设备：`jdcloud_re-ss-01`
-- 内核系列：Linux 6.12
+## What this build includes (minimal)
+- USB printer: `kmod-usb-printer` + `kmod-lp` + `p910nd` + LuCI (zh-cn)
+- File sharing: `luci-app-samba4` + LuCI (zh-cn)
+- NTFS: `ntfs-3g` + `ntfs-3g-utils` + `block-mount` + `kmod-fuse` (for proper Chinese filename support)
+- `luci-app-lucky` + LuCI (zh-cn)
+- LuCI zh-cn + `luci-theme-bootstrap`
+- Bundled `luci-app-woldash` (APK) + default config via `files/usr/share/woldash/` and `files/etc/uci-defaults/`
 
-每次运行都会浅克隆该分支的最新提交，实际源码提交号会写入 Release 说明。
+## What is intentionally NOT included
+No PassWall / MosDNS / AdGuardHome / Docker / Tailscale / SQM / nlbwmon / Argon / extra plugins.
 
-## 开始编译
+## Default device behavior (uci-defaults)
+- All ports bridged into `br-lan` (including WAN port) and `br-lan` uses **DHCP client** (LAN-side device mode).
+- **Firewall disabled** by default (`/etc/init.d/firewall disable`).
+- **WiFi kept at firmware defaults** (not modified by this repo).
+- Dropbear listens on all interfaces.
+- Installs bundled woldash package/config on first boot if present.
 
-1. 打开仓库的 **Actions** 页面。
-2. 如果 GitHub 提示工作流尚未启用，先点击启用按钮。
-3. 在左侧选择 **Build JDCloud RE-SS-01**。
-4. 点击 **Run workflow**，选择 `main` 后确认运行。
-5. 等待构建完成，在 **Releases** 或该次运行的 **Artifacts** 下载结果。
+## Build
+1. Open Actions and enable workflows on the fork if prompted.
+2. Run **Build JDCloud RE-SS-01** (workflow_dispatch, `main`).
+3. Download `*-squashfs-sysupgrade.bin` (or factory image for first flash as appropriate).
 
-无需设置个人访问令牌或仓库 Secret。workflow 使用当前仓库自动提供的 `GITHUB_TOKEN` 发布 Release。
-
-## 文件选择
-
-- 从原厂固件或不同分区布局首次刷入时，不要直接使用 `sysupgrade.bin`。
-- `factory.bin` 与 `sysupgrade.bin` 的使用前提取决于当前 U-Boot 和分区布局。
-- 刷写前必须备份设备特有分区并准备救砖方式；其他 IPQ60xx 机型的固件不能用于 `RE-SS-01`。
-
-## 自定义软件包
-
-基础差异配置位于 `configs/jdcloud-re-ss-01.config`。首次应先验证最小配置能稳定生成并启动固件，再逐项增加软件包。
-
-当前增强版预装：
-
-- PassWall2（Xray 核心、nftables 透明代理）
-- MosDNS、AdGuard Home
-- nlbwmon 网络流量统计（保留 3 期数据库）
-- Docker 与 LuCI 管理页面
-- Tailscale
-- SQM、LuCI 管理页面与 NSS SQM 脚本
-- Argon 默认主题、Bootstrap 备用主题、简体中文界面
-
-PassWall2、MosDNS、AdGuard Home、Docker、Tailscale 和 SQM 首次启动时保持关闭，避免尚未配置时争抢端口或占用内存。nlbwmon 默认运行。Docker 数据目录仍需在刷机后确认并挂载数据盘，再单独启用。
-
-## 本地检查
-
-```bash
-bash tests/test-builder.sh
-```
-
-该检查会确认 workflow 仅手动触发、上游与分支正确、Release 权限完整，并且配置只选择 `RE-SS-01`。
+## Notes
+- `factory.bin` is padded for RE-SS-01 eMMC flashing (see workflow script).
+- Flashing wipes config; back up `/etc/config` before upgrading.
