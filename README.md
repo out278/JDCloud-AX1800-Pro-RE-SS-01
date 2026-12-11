@@ -32,3 +32,5 @@ No PassWall / MosDNS / AdGuardHome / Docker / Tailscale / SQM / nlbwmon / Argon 
 ## Notes
 - `factory.bin` is padded for RE-SS-01 eMMC flashing (see workflow script).
 - Flashing wipes config; back up `/etc/config` before upgrading.
+
+这是一个 Open-WRT 的交换机没有wan口了，它自动获取 IP 地址，可以联网，可以连接打印机，可以接移动硬盘做共享。
